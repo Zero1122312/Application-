@@ -22,7 +22,6 @@ jobs:
           sed -i 's#google_mobile_ads: .*#google_mobile_ads: ^9.0.0#' pubspec.yaml
           F=$(find lib -name ads_service.dart | head -n 1)
           sed -i "s#import 'package:google_mobile_ads/google_mobile_ads.dart';#import 'package:google_mobile_ads/google_mobile_ads.dart' hide AppState;#" "$F"
-          grep -n "google_mobile_ads" "$F" pubspec.yaml
       - name: Android setup
         working-directory: ${{ env.PROJ }}
         run: |
@@ -32,38 +31,8 @@ jobs:
         run: flutter pub get && flutter test
       - name: Build APK
         working-directory: ${{ env.PROJ }}
-        run: flutter build apk --release
+        run: flutter build apk --release --no-shrink
       - uses: actions/upload-artifact@v4
         with:
           name: eleccalc-apk
           path: ${{ env.PROJ }}/build/app/outputs/flutter-apk/app-release.apk
-  emulate:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: eleccalc-apk
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          script: |
-            adb install app-release.apk
-            adb logcat -c
-            adb shell monkey -p com.mohamedismail.eleccalc -c android.intent.category.LAUNCHER 1
-            sleep 20
-            adb logcat -d -s AndroidRuntime:E flutter:V DEBUG:F libc:F > crash.txt
-            adb logcat -d > full.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: crash-log
-          path: |
-            crash.txt
-            full.txt
