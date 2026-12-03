@@ -23,6 +23,11 @@ jobs:
           F=$(find lib -name ads_service.dart | head -n 1)
           sed -i "s#import 'package:google_mobile_ads/google_mobile_ads.dart';#import 'package:google_mobile_ads/google_mobile_ads.dart' hide AppState;#" "$F"
           grep -n "google_mobile_ads" "$F" pubspec.yaml
+      - name: Test without ads and billing
+        working-directory: ${{ env.PROJ }}
+        run: |
+          sed -i 's#^  pro.init();#  // pro.init();#; s#^  AdsService.init();#  // AdsService.init();#' lib/main.dart
+          grep -n "init()" lib/main.dart
       - name: Android setup
         working-directory: ${{ env.PROJ }}
         run: |
